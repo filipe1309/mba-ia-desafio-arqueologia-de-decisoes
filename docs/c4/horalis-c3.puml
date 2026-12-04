@@ -1,0 +1,54 @@
+@startuml horalis-c3
+!include <C4/C4_Component>
+LAYOUT_LEFT_RIGHT()
+title Horalis - C3 - componentes do app e runtimes adjacentes - HEAD 683762f
+
+Container_Boundary(app, "app - Laravel / PHP-FPM") {
+  Component(http, "Rotas, autenticação e controllers", "Laravel / Blade / Sanctum", "Painel e API v1; Handler integra captura de exceções.")
+  Component(tenant, "Contexto e isolamento", "IdentificarTenant / TenantContext / TenantScope", "Clínica do principal autenticado; scope só filtra com contexto.")
+  Component(agenda, "Disponibilidade", "App\\Agenda\\Disponibilidade", "Faixas, duração, conflitos, bloqueios e feriados.")
+  Component(models, "Modelos e proteção de dados", "Eloquent / casts / HashCpf", "Persistência tenant_id; campos cifrados e HMAC.")
+  Component(anexos, "Armazenamento de anexos", "ArmazenamentoAnexos", "Upload S3; SDK gera URL assinada localmente; metadados em SQL.")
+  Component(eventos, "Eventos e listeners", "AgendamentoStatusAlterado / listeners", "Registro de status e aviso da espera em log; síncronos.")
+}
+
+Container(scheduler, "scheduler / CLI", "Kernel / EnfileirarLembretes / comandos", "Mesma base de código, processo fora do FPM.")
+Container(worker, "worker", "EnviarLembreteAgendamento / canais", "Job, elegibilidade e fallback WhatsApp/SMS; processo fora do FPM.")
+ContainerDb(postgres, "postgres", "PostgreSQL", "Dados relacionais.")
+ContainerDb(redis, "redis", "Redis", "Fila, sessão, cache e locks.")
+ContainerDb(s3, "s3", "S3Mock local / API S3", "Bytes dos anexos.")
+System_Ext(meta, "Meta Cloud API", "Canal WhatsApp condicional.")
+System_Ext(twilio, "Twilio", "Canal SMS condicional.")
+System_Ext(sentry, "Sentry", "Captura condicional ao DSN.")
+
+Rel(http, tenant, "Define clínica autenticada", "Middleware PHP")
+Rel(http, agenda, "Consulta slots e valida horários", "Chamada PHP")
+Rel(http, models, "Consulta e altera entidades", "Eloquent/PHP")
+Rel(agenda, models, "Consulta agenda e bloqueios", "Eloquent/PHP")
+Rel(models, tenant, "Aplica scope e preenche tenant", "Trait/PHP")
+Rel(models, postgres, "Consulta e persiste", "PDO/SQL")
+Rel(http, anexos, "Envia arquivo / obtém URL", "Chamada PHP")
+Rel(anexos, models, "Persiste metadados", "Eloquent/PHP")
+Rel(anexos, s3, "Envia objetos", "API S3/HTTP")
+Rel(models, eventos, "Publica mudança de status", "Evento PHP síncrono")
+Rel(eventos, models, "Consulta e marca espera avisada", "Eloquent/PHP")
+Rel(http, redis, "Sessão e cache", "Predis/RESP")
+Rel(scheduler, postgres, "Seleciona dados por tenant", "PDO/SQL")
+Rel(scheduler, redis, "Locks, deduplica e enfileira", "Predis/RESP")
+Rel(worker, redis, "Consome job", "Predis/RESP")
+Rel(worker, postgres, "Carrega ID e marca envio", "Eloquent/PDO/SQL")
+Rel(worker, meta, "Envia se configurado e elegível", "HTTPS/JSON")
+Rel(worker, twilio, "Fallback se configurado", "HTTPS/formulário")
+Rel(http, sentry, "Captura exceções se configurado", "SDK/HTTPS")
+Rel(worker, sentry, "Reporta exceções se configurado", "SDK/HTTPS")
+Rel(scheduler, sentry, "Reporta exceções se configurado", "SDK/HTTPS")
+
+note bottom of app
+  Agrupamentos de classes, não novos serviços.
+  Os mesmos models são carregados também no worker/CLI.
+  Job/console não herdam middleware HTTP de tenant.
+  Listeners não são jobs nem mensageria distribuída.
+  No exemplo local, canais externos apenas registram log.
+end note
+SHOW_LEGEND()
+@enduml

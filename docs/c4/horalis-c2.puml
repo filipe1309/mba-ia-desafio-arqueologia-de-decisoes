@@ -1,0 +1,48 @@
+@startuml horalis-c2
+!include <C4/C4_Container>
+LAYOUT_LEFT_RIGHT()
+title Horalis - C2 - sete serviços do Compose no HEAD 683762f
+
+System_Ext(browser, "Navegador da clínica", "Painel HTML e download de anexos.")
+System_Ext(mobile, "App do paciente", "Cliente externo da API v1.")
+Person(operador, "Operador técnico", "Executa comandos administrativos.")
+System_Ext(meta, "Meta WhatsApp Cloud API", "Somente com canal habilitado e opt-in.")
+System_Ext(twilio, "Twilio", "Somente com canal SMS habilitado.")
+System_Ext(sentry, "Sentry", "Somente com DSN configurado.")
+
+System_Boundary(horalis, "Horalis - ambiente local declarado") {
+  Container(nginx, "nginx", "Nginx 1.27.5", "HTTP público, arquivos estáticos e proxy FastCGI.")
+  Container(app, "app", "PHP 8.2 / Laravel 10 / Blade", "FPM: painel e API JSON.")
+  Container(worker, "worker", "PHP / Laravel queue:work", "Filas notificacoes,default; mesma imagem da aplicação.")
+  Container(scheduler, "scheduler", "PHP / Laravel schedule:work", "Agenda o enfileiramento de lembretes.")
+  ContainerDb(postgres, "postgres", "PostgreSQL 16", "Schema compartilhado; volume postgres-data.")
+  ContainerDb(redis, "redis", "Redis 7", "Filas, cache, locks e sessões.")
+  ContainerDb(s3, "s3", "Adobe S3Mock 4.7", "Anexos no ambiente local.")
+}
+
+Rel(browser, nginx, "Usa painel", "HTTP/HTML :8080")
+Rel(mobile, nginx, "Consome /api/v1", "HTTP/JSON; token Sanctum")
+Rel(nginx, app, "Encaminha PHP", "FastCGI/TCP :9000")
+Rel(operador, app, "Executa relatórios/conversão", "CLI PHP/Artisan")
+Rel(app, postgres, "Consulta e persiste", "PDO/SQL/TCP :5432")
+Rel(app, redis, "Sessões, cache e locks", "Predis/RESP/TCP :6379")
+Rel(app, s3, "Envia objetos", "API S3/HTTP :9090")
+Rel(browser, s3, "Baixa após redirect da aplicação", "HTTP; URL pré-assinada, 10 min")
+Rel(scheduler, postgres, "Seleciona consultas por clínica", "PDO/SQL/TCP :5432")
+Rel(scheduler, redis, "Locks, deduplicação e dispatch", "Predis/RESP/TCP :6379")
+Rel(worker, redis, "Consome filas", "Predis/RESP/TCP :6379")
+Rel(worker, postgres, "Reconsulta e marca lembrete", "PDO/SQL/TCP :5432")
+Rel(worker, meta, "Envia se habilitado", "HTTPS/JSON; Bearer")
+Rel(worker, twilio, "Fallback se habilitado", "HTTPS/formulário; Basic Auth")
+Rel(app, sentry, "Reporta exceções se configurado", "SDK/HTTPS")
+Rel(worker, sentry, "Reporta exceções se configurado", "SDK/HTTPS")
+Rel(scheduler, sentry, "Reporta exceções se configurado", "SDK/HTTPS")
+
+note bottom of horalis
+  Não é topologia comprovada de produção.
+  Drivers locais de envio = log; DSN Sentry vazio.
+  Só postgres tem volume persistente explícito.
+  worker e scheduler não são microsserviços.
+end note
+SHOW_LEGEND()
+@enduml
