@@ -1,0 +1,31 @@
+@startuml horalis-c1
+!include <C4/C4_Context>
+LAYOUT_LEFT_RIGHT()
+title Horalis - C1 - contexto no HEAD 683762f
+
+Person(equipe, "Equipe da clínica", "Recepção, profissionais e administradores do painel.")
+Person(paciente, "Paciente", "Consulta horários, agenda e recebe lembretes.")
+Person(operador, "Operador técnico", "Executa comandos administrativos.")
+System_Ext(mobile, "App do paciente", "Cliente externo; implementação fora do repositório.")
+System(horalis, "Horalis", "SaaS de agendamento por clínica; painel Blade, API v1, anexos e lembretes.")
+System_Ext(meta, "Meta WhatsApp Cloud API", "Adaptador implementado; requer configuração e opt-in.")
+System_Ext(twilio, "Twilio", "Adaptador SMS implementado; requer configuração.")
+System_Ext(sentry, "Sentry", "Captura de exceções condicionada ao DSN.")
+
+Rel(equipe, horalis, "Opera agenda e cadastros", "HTTP/HTML no ambiente local")
+Rel(paciente, mobile, "Usa o aplicativo")
+Rel(mobile, horalis, "Autentica e agenda", "HTTP/JSON; /api/v1; token Sanctum")
+Rel(operador, horalis, "Executa relatórios e operações", "CLI PHP/Artisan")
+Rel(horalis, meta, "Envia lembretes se habilitado", "HTTPS/JSON")
+Rel(horalis, twilio, "Envia SMS se habilitado", "HTTPS/formulário")
+Rel(meta, paciente, "Entrega WhatsApp quando habilitado")
+Rel(twilio, paciente, "Entrega SMS quando habilitado")
+Rel(horalis, sentry, "Reporta exceções se configurado", "SDK/HTTPS")
+
+note bottom of horalis
+  Retrato estático do código, não prova de produção.
+  Compose/.env.example: canais usam log e DSN vazio.
+  Link de teleconsulta é dado; não há integração de vídeo.
+end note
+SHOW_LEGEND()
+@enduml
