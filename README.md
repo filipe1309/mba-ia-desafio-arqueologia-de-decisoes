@@ -2,7 +2,7 @@
 
 Documentação reconstruída a partir de código, histórico e rastros, sem modificar a aplicação. Base examinada: `683762ff17c93179b597bb06c703a80d82d82d06`; checkout completo, sem clone raso. [Enunciado original no repositório base](https://github.com/devfullcycle/mba-ia-desafio-arqueologia-de-decisoes/blob/683762ff17c93179b597bb06c703a80d82d82d06/README.md).
 
-**Estado da entrega:** documentos na branch `feature/rebuild-why-legacy`, com commit, push e abertura de PR para `main` autorizados após revisão do usuário. A integração na `main` pública solicitada pelo enunciado permanece uma etapa posterior; merge não foi autorizado.
+**Estado da entrega:** documentação integrada à `main` pública pela [PR #1](https://github.com/filipe1309/mba-ia-desafio-arqueologia-de-decisoes/pull/1).
 
 ## Como navegar
 
@@ -89,8 +89,8 @@ Os três níveis compilaram com código 0. Não se adicionaram imagens geradas, 
 
 O Mermaid foi dividido em quatro recortes focados, sem grafo com mais de 15 nós, e os quatro foram renderizados localmente em SVG. Seus 13 pares de relações correspondem exatamente aos metadados das ADRs, sem arestas extras; as 16 ADRs aparecem. A ADR-014 permanece isolada por falta de relação sustentada. Usou-se sintaxe padrão de `graph LR`, sem extensões ou temas customizados; não se afirma inspeção da renderização no GitHub remoto.
 
-O fork é público e a base oficial `683762ff17c93179b597bb06c703a80d82d82d06` foi confirmada como ancestral da `main` local. Isso não significa que os novos documentos já estejam na `main` pública: a autorização de publicação cobre branch e PR, sem merge.
+O fork é público e a base oficial `683762ff17c93179b597bb06c703a80d82d82d06` foi confirmada como ancestral da `main`. A documentação foi publicada e integrada à `main` pública.
 
-### Arquivos preexistentes fora dos caminhos de entrega
+### Correção dos arquivos fora dos caminhos de entrega
 
-`DESAFIO.md` e `docs/PLANO.md` já estavam não rastreados antes desta implementação e foram preservados integralmente no checkout local. Por autorização explícita, ambos ficam fora do commit e do PR, sem exclusão ou movimentação local. O enunciado original está linkado acima, sem depender desses arquivos para navegar a entrega publicada.
+`DESAFIO.md` e `docs/PLANO.md` foram incluídos no commit `98d2ffa` e integrados à `main` pela PR #1, apesar de estarem fora dos caminhos permitidos pelo enunciado. Ambos foram removidos da árvore entregue em um novo commit corretivo, sem reescrever o histórico. A entrega fica restrita a `docs/adrs/`, `docs/HLD.md`, `docs/c4/` e `README.md`; o enunciado original está linkado acima.
